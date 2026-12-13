@@ -1,10 +1,7 @@
 .idea/
 *.iml
 
-*.egg-info/
-*.dist-info/
-
+__pycache__/
 *.pyc
 
-whoosh/
-workflow/
+*.alfredworkflow

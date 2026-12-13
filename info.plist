@@ -70,6 +70,32 @@
 				<false/>
 			</dict>
 		</array>
+		<key>A0C43A20-F3AC-483E-AB38-BF6793CC7463</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>5D0A6B0E-6E0B-4C55-9C2B-0B7F0D6E7A11</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>C4E61A22-0F1D-460F-8595-62BB2CBD0CE1</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>5D0A6B0E-6E0B-4C55-9C2B-0B7F0D6E7A11</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>EEE082BE-EAD0-4BF5-B546-7FB4C6545B24</key>
 		<array>
 			<dict>
@@ -150,11 +176,11 @@
 				<key>queuemode</key>
 				<integer>1</integer>
 				<key>runningsubtext</key>
-				<string>Indexing...</string>
+				<string>Searching...</string>
 				<key>script</key>
-				<string>/usr/bin/python bookmarks.py "{query}"</string>
+				<string>/usr/bin/python3 bookmarks.py "$1"</string>
 				<key>scriptargtype</key>
-				<integer>0</integer>
+				<integer>1</integer>
 				<key>scriptfile</key>
 				<string></string>
 				<key>subtext</key>
@@ -247,9 +273,9 @@
 				<key>runningsubtext</key>
 				<string>Finding Profiles...</string>
 				<key>script</key>
-				<string>/usr/bin/python profiles.py --addProfile "{query}"</string>
+				<string>/usr/bin/python3 profiles.py list-add "$1"</string>
 				<key>scriptargtype</key>
-				<integer>0</integer>
+				<integer>1</integer>
 				<key>scriptfile</key>
 				<string></string>
 				<key>subtext</key>
@@ -276,8 +302,7 @@
 				<key>escaping</key>
 				<integer>102</integer>
 				<key>script</key>
-				<string>profile=$1
-/usr/bin/python add_profile.py "$profile"</string>
+				<string>/usr/bin/python3 profiles.py add "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -300,8 +325,7 @@
 				<key>escaping</key>
 				<integer>102</integer>
 				<key>script</key>
-				<string>profile=$1
-/usr/bin/python remove_profile.py "$profile"</string>
+				<string>/usr/bin/python3 profiles.py remove "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -342,9 +366,9 @@
 				<key>runningsubtext</key>
 				<string>Finding Profiles...</string>
 				<key>script</key>
-				<string>/usr/bin/python profiles.py --removeProfile "{query}"</string>
+				<string>/usr/bin/python3 profiles.py list-remove "$1"</string>
 				<key>scriptargtype</key>
-				<integer>0</integer>
+				<integer>1</integer>
 				<key>scriptfile</key>
 				<string></string>
 				<key>subtext</key>
@@ -362,6 +386,27 @@
 			<string>99F882E2-C6D2-4DE0-B3D2-93A15FD4418E</string>
 			<key>version</key>
 			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>lastpathcomponent</key>
+				<false/>
+				<key>onlyshowifquerypopulated</key>
+				<true/>
+				<key>removeextension</key>
+				<false/>
+				<key>text</key>
+				<string>{query}</string>
+				<key>title</key>
+				<string>Chrome Bookmarks</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.output.notification</string>
+			<key>uid</key>
+			<string>5D0A6B0E-6E0B-4C55-9C2B-0B7F0D6E7A11</string>
+			<key>version</key>
+			<integer>1</integer>
 		</dict>
 	</array>
 	<key>readme</key>
@@ -384,6 +429,13 @@ Originally based on a similar Workflow by: Blaine Schmeisser &lt;http://github.c
 			<integer>390</integer>
 			<key>ypos</key>
 			<integer>90</integer>
+		</dict>
+		<key>5D0A6B0E-6E0B-4C55-9C2B-0B7F0D6E7A11</key>
+		<dict>
+			<key>xpos</key>
+			<integer>820</integer>
+			<key>ypos</key>
+			<integer>240</integer>
 		</dict>
 		<key>65EE2015-EE5E-42AC-AA6E-2079620636BA</key>
 		<dict>
@@ -443,7 +495,7 @@ Originally based on a similar Workflow by: Blaine Schmeisser &lt;http://github.c
 		</dict>
 	</dict>
 	<key>version</key>
-	<string>1.2.0</string>
+	<string>2.0.0</string>
 	<key>webaddress</key>
 	<string>http://github.com/duanemay</string>
 </dict>
