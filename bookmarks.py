@@ -1,92 +1,72 @@
-#!/usr/bin/python
-# encoding: utf-8
+#!/usr/bin/python3
+"""Alfred Script Filter: search Chrome bookmarks."""
 
-import argparse
+import json
+import re
 import sys
 
-from bookmark_index import BookmarkIndex, BACKGROUND_JOB_KEY, INDEX_FRESH_CACHE, UPDATE_INDEX_COMMAND
-from workflow import Workflow3, ICON_WARNING
-from workflow.background import run_in_background, is_running
+import chrome
+
+MAX_RESULTS = 20
 
 
-def main(wf):
-    # build argument parser to parse script args and collect their
-    # values
-    parser = argparse.ArgumentParser()
-    parser.add_argument('query', nargs='?', default=None)
-    args = parser.parse_args(wf.args)
+def score(bookmark, words):
+    """Rank a match, or return None if any word is missing.
 
-    ####################################################################
-    # Get saved profiles or use Default
-    ####################################################################
-    bookmark_index = BookmarkIndex(wf)
-
-    ####################################################################
-    # Do Search
-    ####################################################################
-    ix = bookmark_index.get_index_if_exists()
-    if not ix:
-        if not is_running(BACKGROUND_JOB_KEY):
-            run_in_background(BACKGROUND_JOB_KEY,
-                              ['/usr/bin/python',
-                               wf.workflowfile(UPDATE_INDEX_COMMAND)])
-
-        wf.rerun = 1
-        wf.add_item('Indexing Bookmarks', 'Info will display when complete', icon=ICON_WARNING)
-        wf.send_feedback()
-        return 0
-
-    with ix.searcher() as searcher:
-        if searcher.doc_count() == 0:  # we have no data to show, so show a warning and stop
-            wf.add_item('No bookmarks found', 'bm-add to add profiles', icon=ICON_WARNING)
-            wf.rerun = 1
-            wf.send_feedback()
-            return 0
-
-        query_string = args.query
-        if query_string and len(query_string) == 1:
-            parsed_query = bookmark_index.prefix_query(query_string)
-            results = searcher.search(parsed_query, limit=20)
-        elif query_string:
-            parsed_term_query = bookmark_index.n_gram_query(query_string)
-            results = searcher.search(parsed_term_query, limit=40)
-            parsed_prefix_query = bookmark_index.prefix_query(query_string)
-            prefix_results = searcher.search(parsed_prefix_query, limit=40)
-            results.upgrade_and_extend(prefix_results)
+    A word at the start of a title word counts most, then elsewhere in the
+    title, then in the folder or URL.
+    """
+    title = chrome.fold(bookmark["name"])
+    rest = chrome.fold(bookmark["folder"] + " " + bookmark["url"])
+    total = 0
+    for word in words:
+        if re.search(r"(?<!\w)" + re.escape(word), title):
+            total += 3
+        elif word in title:
+            total += 2
+        elif word in rest:
+            total += 1
         else:
-            results = searcher.search(bookmark_index.all_query(), limit=20, sortedby="urlSize")
-
-        if results.scored_length() == 0:  # we have no data to show, so show a warning and stop
-            wf.add_item('No bookmarks found', 'Try a different query', icon=ICON_WARNING)
-            wf.rerun = 1
-            wf.send_feedback()
-            return 0
-
-        # Loop through the returned bookmarks and add an item for each to
-        # the list of results for Alfred
-        for hit in results[0:20]:
-            location = "in " + hit['path'] + " " if hit['path'] != "" else ""
-            url = "(" + hit['url'] + ")"
-            wf.add_item(title=hit['name'],
-                        subtitle=location + url,
-                        arg=hit['url'],
-                        valid=True,
-                        icon=hit['icon'])
-
-    ####################################################################
-    # Reindex in background, if our index was old
-    ####################################################################
-    fresh_index = wf.cached_data(INDEX_FRESH_CACHE, max_age=450)
-    if fresh_index is None:
-        wf.logger.info("Index outdated, reindexing")
-        run_in_background(BACKGROUND_JOB_KEY,
-                          ['/usr/bin/python',
-                           wf.workflowfile(UPDATE_INDEX_COMMAND)])
-
-    wf.send_feedback()
-    return 0
+            return None
+    return total
 
 
-if __name__ == u"__main__":
-    workflow = Workflow3()
-    sys.exit(workflow.run(main))
+def search(bookmarks, query):
+    words = chrome.fold(query).split()
+    matches = []
+    for bookmark in bookmarks:
+        points = score(bookmark, words)
+        if points is not None:
+            matches.append((-points, len(bookmark["url"]), bookmark["name"], bookmark))
+    matches.sort(key=lambda match: match[:3])
+    return [match[3] for match in matches[:MAX_RESULTS]]
+
+
+def to_item(bookmark):
+    folder = "in " + bookmark["folder"] + " " if bookmark["folder"] else ""
+    return {
+        "title": bookmark["name"] or bookmark["url"],
+        "subtitle": folder + "(" + bookmark["url"] + ")",
+        "arg": bookmark["url"],
+        "icon": {"path": bookmark["icon"]},
+    }
+
+
+def message(title, subtitle):
+    return {"title": title, "subtitle": subtitle, "valid": False}
+
+
+def main():
+    query = sys.argv[1] if len(sys.argv) > 1 else ""
+    bookmarks = chrome.bookmarks(chrome.searched_profiles())
+    if not bookmarks:
+        items = [message("No bookmarks found", "Use bm-add to add Chrome profiles")]
+    else:
+        items = [to_item(b) for b in search(bookmarks, query)]
+        if not items:
+            items = [message("No bookmarks found", "Try a different query")]
+    print(json.dumps({"items": items}))
+
+
+if __name__ == "__main__":
+    main()
