@@ -1,0 +1,77 @@
+name: Release
+run-name: Release ${{ github.event.inputs.release_type || 'patch' }} version
+
+# Every change pushed to master becomes a new release: the next patch version is written into
+# info.plist, committed, tagged, and the built .alfredworkflow is attached to a GitHub release.
+# Installed copies find it within a day (update.sh) and Alfred offers to update.
+# Run it by hand (Actions > Release > Run workflow) for a minor or major version.
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".github/**"
+  workflow_dispatch:
+    inputs:
+      release_type:
+        type: choice
+        description: Which part of the version to raise
+        required: true
+        options: [patch, minor, major]
+        default: patch
+
+concurrency: release
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Test
+        run: |
+          if ls test_*.py >/dev/null 2>&1; then python3 -m unittest -v; fi
+          bash -n update.sh
+      - name: Next version
+        id: version
+        run: |
+          last=$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)
+          IFS=. read -r major minor patch <<<"${last#v}"
+          minor=${minor:-0}; patch=${patch:-0}
+          case "${{ github.event.inputs.release_type || 'patch' }}" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            *) patch=$((patch + 1)) ;;
+          esac
+          echo "version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
+          echo "Last release $last, next $major.$minor.$patch"
+      - name: Write the version, commit and tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 - <<'EOF'
+          import os, plistlib
+          with open("info.plist", "rb") as f:
+              d = plistlib.load(f)
+          d["version"] = os.environ["VERSION"]
+          with open("info.plist", "wb") as f:
+              plistlib.dump(d, f)
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Release v$VERSION"
+          git tag "v$VERSION"
+          git push origin "HEAD:${GITHUB_REF_NAME}" "v$VERSION"
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ./build.sh
+          gh release create "v$VERSION" ./*.alfredworkflow --title "v$VERSION" --generate-notes

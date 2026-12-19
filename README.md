@@ -54,3 +54,9 @@ python3 -m unittest
 
 1. Icon in results, show a small chrome icon in corner of the Profile icon
 2. Ensure launch in correct profile in Chrome
+
+## Updates
+
+The workflow updates itself. Once a day, when you use it, it checks this repo's latest GitHub release. If there is a newer version it downloads it and Alfred asks whether to update; your hotkeys and settings are kept. To turn this off, add a workflow variable `AUTO_UPDATE` set to `0`.
+
+Every change pushed to `master` is released automatically as the next patch version (Actions > Release). Run that workflow by hand for a minor or major version.

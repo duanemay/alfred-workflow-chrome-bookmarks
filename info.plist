@@ -178,7 +178,9 @@
 				<key>runningsubtext</key>
 				<string>Searching...</string>
 				<key>script</key>
-				<string>/usr/bin/python3 bookmarks.py "$1"</string>
+				<string>/bin/bash ./update.sh &lt;/dev/null &gt;/dev/null 2&gt;&amp;1 &amp;
+
+/usr/bin/python3 bookmarks.py "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -273,7 +275,9 @@
 				<key>runningsubtext</key>
 				<string>Finding Profiles...</string>
 				<key>script</key>
-				<string>/usr/bin/python3 profiles.py list-add "$1"</string>
+				<string>/bin/bash ./update.sh &lt;/dev/null &gt;/dev/null 2&gt;&amp;1 &amp;
+
+/usr/bin/python3 profiles.py list-add "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -366,7 +370,9 @@
 				<key>runningsubtext</key>
 				<string>Finding Profiles...</string>
 				<key>script</key>
-				<string>/usr/bin/python3 profiles.py list-remove "$1"</string>
+				<string>/bin/bash ./update.sh &lt;/dev/null &gt;/dev/null 2&gt;&amp;1 &amp;
+
+/usr/bin/python3 profiles.py list-remove "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
